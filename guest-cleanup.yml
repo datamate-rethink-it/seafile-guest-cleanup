@@ -1,0 +1,29 @@
+# Compose-Erweiterung fuer Seafile 13 (Docker): Gaeste-Aufraeumen per Ofelia.
+# In der .env von Seafile an COMPOSE_FILE anhaengen, z. B.:
+#   COMPOSE_FILE='seafile-server.yml,caddy.yml,guest-cleanup.yml'
+#   GUEST_CLEANUP_TOKEN=<Admin-API-Token>
+#
+# ACHTUNG: Ohne --apply laeuft das Skript nur als Probelauf. Erst nach Pruefung
+# der Ausgabe (docker logs ofelia) --apply in die command-Zeile aufnehmen.
+
+services:
+  seafile:
+    volumes:
+      - ./guest_cleanup.py:/opt/guest_cleanup.py:ro
+    environment:
+      - SEAFILE_ADMIN_TOKEN=${GUEST_CLEANUP_TOKEN:?GUEST_CLEANUP_TOKEN fehlt in .env}
+    labels:
+      ofelia.enabled: "true"
+      # Ofelia-Cron mit Sekundenfeld: taeglich 03:30
+      ofelia.job-exec.guest-cleanup.schedule: "0 30 3 * * *"
+      ofelia.job-exec.guest-cleanup.command: "python3 /opt/guest_cleanup.py https://seafile.example.com 180"
+
+  ofelia:
+    image: mcuadros/ofelia:latest
+    container_name: ofelia
+    restart: unless-stopped
+    command: daemon --docker
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - seafile
