@@ -99,15 +99,22 @@ def main():
     if users and "role" not in users[0]:
         sys.exit("API liefert kein Feld 'role' (keine Pro Edition?) - Abbruch.")
 
+    # Rolle erneut pruefen: bei einem internen Fehler ignoriert Seahub den Filter
+    guests = [u for u in users if u.get("role") == GUEST_ROLE]
     to_deactivate, to_delete = [], []
-    for u in users:
-        # Rolle erneut pruefen: bei einem internen Fehler ignoriert Seahub den Filter
-        if u.get("role") != GUEST_ROLE or u.get("is_staff") or u.get("social_auth"):
+    skipped = {"SSO/LDAP": 0, "Admin": 0, "ohne Datum": 0}
+    for u in guests:
+        if u.get("is_staff"):
+            skipped["Admin"] += 1
+            continue
+        if u.get("social_auth"):
+            skipped["SSO/LDAP"] += 1
             continue
         last = parse_time(u.get("last_login"))
         ref = last or parse_time(u.get("create_time"))
         if ref is None:
-            continue  # ohne jedes Datum lieber nichts tun
+            skipped["ohne Datum"] += 1  # ohne jedes Datum lieber nichts tun
+            continue
         info = f"letzter Login {last.date()}" if last else f"nie eingeloggt, angelegt {ref.date()}"
         entry = (u["email"], u.get("contact_email") or u.get("name"), info)
         if u.get("is_active"):
@@ -117,7 +124,9 @@ def main():
             to_delete.append(entry)
 
     mode = " (PROBELAUF - nichts wird geaendert, aktiv mit --apply)" if dry_run else " (AKTIV)"
-    print(f"{len(users)} Gaeste geprueft{mode}")
+    print(f"{len(guests)} Gaeste geprueft{mode}")
+    details = ", ".join(f"{n} {k}" for k, n in skipped.items() if n or k != "ohne Datum")
+    print(f"{sum(skipped.values())} uebersprungen: {details}")
     print(f"{len(to_deactivate)} Gaeste deaktivieren (> {deactivate_days} Tage)")
     errors = 0
     for email, label, info in to_deactivate:

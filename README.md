@@ -54,12 +54,15 @@ Beispielausgabe:
 
 ```
 215 Gaeste geprueft (PROBELAUF - nichts wird geaendert, aktiv mit --apply)
+12 uebersprungen: 11 SSO/LDAP, 1 Admin
 2 Gaeste deaktivieren (> 180 Tage)
   max@auth.local (max@example.org) letzter Login 2026-05-22
   erika@auth.local (erika@example.org) nie eingeloggt, angelegt 2026-04-02
 1 deaktivierte Gaeste loeschen (> 240 Tage)
   alt@auth.local (alt@example.org) letzter Login 2026-03-01
 ```
+
+Die Zeile „uebersprungen“ zählt Gäste, die das Skript grundsätzlich nicht anfasst: Gäste mit SSO- oder LDAP-Verknüpfung (zum Beispiel `saml`) und Gäste mit Admin-Rechten. Findet das Skript nichts zu tun, obwohl alte Gäste vorhanden sind, liegt es meist an dieser Zeile.
 
 Exit-Code `0` heißt alles in Ordnung. `1` bedeutet einen Fehler, zum Beispiel einen falschen Token oder einen fehlgeschlagenen API-Aufruf. Bei einzelnen Fehlern arbeitet das Skript die übrigen Konten trotzdem ab.
 

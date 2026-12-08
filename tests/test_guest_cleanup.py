@@ -215,6 +215,22 @@ class GuestCleanupTest(unittest.TestCase):
         self.assertFalse([e for e in touched if e.startswith("normal")])
         self.assertIn("g-200@auth.local", touched)
 
+    def test_skipped_summary(self):
+        r = self.run_script(self.mock.url, TOKEN, "10")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("202 Gaeste geprueft", r.stdout)
+        self.assertIn("2 uebersprungen: 1 SSO/LDAP, 1 Admin", r.stdout)
+
+    def test_skipped_summary_only_sso(self):
+        # wie beim Kunden: nur SAML-Gaeste, nichts zu tun
+        self.mock.users[:] = [user("a@auth.local", last=30, sso=True),
+                              user("b@auth.local", last=180, sso=True)]
+        r = self.run_script(self.mock.url, TOKEN, "10")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("2 Gaeste geprueft", r.stdout)
+        self.assertIn("2 uebersprungen: 2 SSO/LDAP, 0 Admin", r.stdout)
+        self.assertIn("0 Gaeste deaktivieren", r.stdout)
+
     def test_missing_role_field_aborts(self):
         self.mock.ignore_filter = True
         self.mock.users[:] = [user("g@auth.local", last=400, with_role=False)]
